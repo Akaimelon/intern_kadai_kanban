@@ -16,7 +16,7 @@ class Controller_Error extends Controller
 	 */
 	public function action_404()
 	{
-		return Response::forge(View::forge('404', array(
+		return \Response::forge(\View::forge('404', array(
 			'user_email' => Guard::user_email(),
 		)), 404);
 	}
