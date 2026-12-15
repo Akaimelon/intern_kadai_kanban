@@ -40,7 +40,7 @@ abstract class Controller_Api_Base extends Controller_Rest
 		method_exists($this, $method) or $method = 'action_'.$resource;
 
 		if (method_exists($this, $method)
-			and count($arguments) < (new ReflectionMethod($this, $method))->getNumberOfRequiredParameters())
+			and count($arguments) < (new \ReflectionMethod($this, $method))->getNumberOfRequiredParameters())
 		{
 			throw new HttpJsonException(404, '見つかりません');
 		}

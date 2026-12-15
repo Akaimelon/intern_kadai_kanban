@@ -74,7 +74,7 @@ class Controller_Api_Cards extends Controller_Api_Base
 	 */
 	public function put_move($id)
 	{
-		$this->ensure_card_accessible($id);
+		$card = $this->ensure_card_accessible($id);
 
 		$val = \Validation::forge();
 		$val->add('status_id', '選考ステージ')
@@ -98,8 +98,7 @@ class Controller_Api_Cards extends Controller_Api_Base
 			throw new HttpJsonException(422, '選考ステージが正しくありません。画面を再読み込みしてください');
 		}
 
-		$card = Model_Card::find($id, Guard::user_id());
-		if ( ! $card or ! \Kanban\CardMover::move($card, $status_id, (int) $val->validated('sort_order')))
+		if ( ! \Kanban\CardMover::move($card, $status_id, (int) $val->validated('sort_order')))
 		{
 			throw $this->card_not_found();
 		}
