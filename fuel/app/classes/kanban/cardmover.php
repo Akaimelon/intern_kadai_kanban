@@ -25,42 +25,9 @@ class CardMover
 		$board_id = (int) $card['board_id'];
 		$status_id = (int) $status_id;
 
-		\DB::start_transaction();
-		try
-		{
-			$moved = static::move_locked($card_id, $board_id, $status_id, $sort_order);
-			if ($moved)
-			{
-				\DB::commit_transaction();
-			}
-		}
-		// \Exception だけだと、PHP 7 の \Error（TypeError など）が起きたときにロールバックされず、
-		// トランザクションが開いたまま残るため、両方の親の \Throwable で受ける
-		catch (\Throwable $e)
-		{
-			// 第2引数を false にすると、自分が始めた段だけを戻す。テストのように外側でトランザクションを始めていても、
-			// 外側まで巻き込んで戻さないため。第1引数は接続名なので、false を1つだけ渡すと接続が見つからず例外になる
-			try
-			{
-				\DB::rollback_transaction(null, false);
-			}
-			// 接続が切れているときなどはロールバックも例外を出す。それを投げると元の $e（失敗の原因）が消えるため、
-			// ログに残すだけにして $e を投げ直す。$e は投げ直せばエラーハンドラーがログに書くので、ここでは書かない
-			catch (\Throwable $rollback_error)
-			{
-				\Log::error('ロールバックに失敗した: '.$rollback_error);
-			}
-			throw $e;
-		}
-
-		// 何も書かずに抜けるときの rollback を try の中で行うと、それが失敗したときに上の catch がもう一度 rollback し、
-		// 二重に戻そうとするため、try の外で1回だけ行う
-		if ( ! $moved)
-		{
-			\DB::rollback_transaction(null, false);
-		}
-
-		return $moved;
+		return Transaction::run(function () use ($card_id, $board_id, $status_id, $sort_order) {
+			return static::move_locked($card_id, $board_id, $status_id, $sort_order);
+		});
 	}
 
 	/**
