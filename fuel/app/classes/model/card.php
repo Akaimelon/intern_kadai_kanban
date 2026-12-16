@@ -81,37 +81,9 @@ class Model_Card
 			return null;
 		}
 
-		\DB::start_transaction();
-		try
-		{
-			$id = static::insert_locked($board_id, $status_id, $title, $memo);
-			if ($id !== null)
-			{
-				\DB::commit_transaction();
-			}
-		}
-		// \Throwable で受けること、rollback_transaction(null, false) と、その失敗を内側の try で受ける理由は、
-		// Kanban\CardMover::move() と同じ
-		catch (\Throwable $e)
-		{
-			try
-			{
-				\DB::rollback_transaction(null, false);
-			}
-			catch (\Throwable $rollback_error)
-			{
-				\Log::error('ロールバックに失敗した: '.$rollback_error);
-			}
-			throw $e;
-		}
-
-		// try の外で戻す理由は Kanban\CardMover::move() と同じ
-		if ($id === null)
-		{
-			\DB::rollback_transaction(null, false);
-		}
-
-		return $id;
+		return \Kanban\Transaction::run(function () use ($board_id, $status_id, $title, $memo) {
+			return static::insert_locked($board_id, $status_id, $title, $memo);
+		});
 	}
 
 	/**
@@ -230,36 +202,9 @@ class Model_Card
 	 */
 	protected static function write_and_touch($board_id, $card_id, callable $write)
 	{
-		\DB::start_transaction();
-		try
-		{
-			$written = static::write_locked($board_id, $card_id, $write);
-			if ($written)
-			{
-				\DB::commit_transaction();
-			}
-		}
-		// create() と同じ（理由は Kanban\CardMover::move()）
-		catch (\Throwable $e)
-		{
-			try
-			{
-				\DB::rollback_transaction(null, false);
-			}
-			catch (\Throwable $rollback_error)
-			{
-				\Log::error('ロールバックに失敗した: '.$rollback_error);
-			}
-			throw $e;
-		}
-
-		// try の外で戻す理由は Kanban\CardMover::move() と同じ
-		if ( ! $written)
-		{
-			\DB::rollback_transaction(null, false);
-		}
-
-		return $written;
+		return \Kanban\Transaction::run(function () use ($board_id, $card_id, $write) {
+			return static::write_locked($board_id, $card_id, $write);
+		});
 	}
 
 	/**

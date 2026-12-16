@@ -88,7 +88,7 @@ class Model_User
 			if (static::is_duplicate_entry($e))
 			{
 				// 確認の失敗をそのまま投げると、INSERT が拒否された元の原因の $e がログに残らないため、
-				// 確認の例外はログに残すだけにして $e を投げ直す（Model_Card::create() のロールバックと同じ）。
+				// 確認の例外はログに残すだけにして $e を投げ直す（Kanban\Transaction::run() のロールバックと同じ）。
 				// 確認の例外のメッセージも、SELECT の WHERE にメールアドレスを含むので、種類とエラー番号だけを残す
 				try
 				{
